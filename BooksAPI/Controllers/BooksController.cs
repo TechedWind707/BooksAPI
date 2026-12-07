@@ -22,9 +22,20 @@ namespace BooksAPI.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<Book>>> GetAllBooks()
         {
-            var sql = @"SELECT * FROM Book";
+            var sql = @"SELECT b.*, g.*, ac.*
+                        FROM Book b
+                        INNER JOIN Genre g ON b.GenreId = g.Id
+                        INNER JOIN AudienceCategory ac ON b.AudienceCategoryId = ac.Id";
 
-            var books = await _db.QueryAsync<Book>(sql);
+            var books = await _db.QueryAsync<Book, Genre, AudienceCategory, Book>(sql,
+                (b, g, ac) =>
+                {
+                    b.Genre = g;
+                    b.AudienceCategory = ac;
+                    b.Reviews = new List<BookReview>();
+                    return b;
+                },
+                splitOn: "Id,Id");
 
             return Ok(books);
         }

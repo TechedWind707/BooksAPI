@@ -3,30 +3,29 @@ using System.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
-//Add database connection service
-builder.Services.AddScoped<IDbConnection>(sp => new SqlConnection(builder.Configuration
-      .GetConnectionString("BooksAdminContext")));
+// CORS - MUST be before builder.Build()
+builder.Services.AddCors(o => o.AddPolicy("react", p => p
+    .WithOrigins("http://localhost:5173")
+    .AllowAnyHeader()
+    .AllowAnyMethod()
+));
 
-
-// Add services to the container.
+// Database connection
+builder.Services.AddScoped<IDbConnection>(sp =>
+    new SqlConnection(builder.Configuration.GetConnectionString("BooksAdminContext")));
 
 builder.Services.AddControllers();
-
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
 
 app.UseHttpsRedirection();
-
+app.UseCors("react");        // MUST be before MapControllers
 app.UseAuthorization();
-
 app.MapControllers();
-
 app.Run();
